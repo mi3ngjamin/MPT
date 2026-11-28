@@ -1,4 +1,5 @@
-import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { useEffect } from 'react';
+import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Shell } from './components/Shell';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { FinanceProvider } from './context/FinanceContext';
@@ -37,6 +38,7 @@ function Gate() {
   return (
     <FinanceProvider demo={demo}>
       <HashRouter>
+        <RecoveryRedirect />
         <Shell>
           <Routes>
             <Route path="/" element={<Dashboard />} />
@@ -52,4 +54,18 @@ function Gate() {
       </HashRouter>
     </FinanceProvider>
   );
+}
+
+function RecoveryRedirect() {
+  const { passwordRecovery, clearPasswordRecovery } = useAuth();
+  const location = useLocation();
+  const focused =
+    location.pathname === '/settings' && new URLSearchParams(location.search).get('focus') === 'password';
+
+  useEffect(() => {
+    if (passwordRecovery && focused) clearPasswordRecovery();
+  }, [clearPasswordRecovery, focused, passwordRecovery]);
+
+  if (passwordRecovery && !focused) return <Navigate to="/settings?focus=password" replace />;
+  return null;
 }

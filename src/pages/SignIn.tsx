@@ -3,7 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 
 export default function SignIn() {
-  const { sendMagicLink, signInWithPassword, verifyCode } = useAuth();
+  const { sendMagicLink, signInWithPassword, verifyCode, resetPassword } = useAuth();
   const { theme, setTheme } = useTheme();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -78,11 +78,50 @@ export default function SignIn() {
           }}
         >
           <label>
+            <span className="label">Email</span>
+            <input
+              className="field"
+              type="email"
+              name="username"
+              autoComplete="username"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              required
+            />
+          </label>
+          <label>
             <span className="label">Password</span>
-            <input className="field" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required />
+            <input
+              className="field"
+              type="password"
+              name="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              required
+            />
           </label>
           <button type="submit" className="btn-ghost w-full" disabled={busy}>
             Sign in
+          </button>
+          <button
+            type="button"
+            className="block w-full text-center text-sm text-muted underline decoration-line underline-offset-4 hover:text-ink"
+            disabled={busy}
+            onClick={() => {
+              const trimmed = email.trim();
+              if (!trimmed) {
+                setMessage('Enter your email first.');
+                return;
+              }
+              setBusy(true);
+              void resetPassword(trimmed).then((error) => {
+                setBusy(false);
+                setMessage(error ?? 'Check your email for a password reset link.');
+              });
+            }}
+          >
+            Forgot password?
           </button>
         </form>
         {message ? <p className="mt-4 text-sm text-muted">{message}</p> : null}
