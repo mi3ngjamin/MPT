@@ -9,6 +9,7 @@ import { createId } from '../domain/ids';
 import { ACCOUNT_TYPE_LABELS, LIABILITY_LABELS, TAX_LABELS } from '../domain/labels';
 import type { Account, AccountType, BudgetCategory, BudgetTarget, CheckingAccount, FlowType, Liability, LiabilityType, PayrollCadence, Portfolio, TaxTreatment } from '../domain/types';
 import { isBackupFile } from '../lib/backup';
+import { passwordUpdateError } from '../lib/password';
 
 export default function Settings() {
   const finance = useFinance();
@@ -16,8 +17,14 @@ export default function Settings() {
   const { snapshot } = finance;
   const [params] = useSearchParams();
   useEffect(() => {
-    if (params.get('focus') !== 'payroll') return;
-    document.getElementById('payroll')?.scrollIntoView({ block: 'start' });
+    const focus = params.get('focus');
+    if (focus === 'payroll') {
+      document.getElementById('payroll')?.scrollIntoView({ block: 'start' });
+      return;
+    }
+    if (focus !== 'password') return;
+    document.getElementById('password')?.scrollIntoView({ block: 'start' });
+    document.getElementById('new-password')?.focus();
   }, [params]);
 
   return (
@@ -26,6 +33,8 @@ export default function Settings() {
         <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
         <p className="text-sm text-muted">{finance.demo ? 'Sample mode' : auth.email}</p>
       </div>
+
+      {auth.email ? <PasswordSection email={auth.email} /> : null}
 
       <PortfolioSection />
       <AccountSection />
@@ -107,6 +116,85 @@ export default function Settings() {
         Sign out
       </button>
     </div>
+  );
+}
+
+
+function PasswordSection({ email }: { email: string }) {
+  const { updatePassword, clearPasswordRecovery } = useAuth();
+  const [password, setPassword] = useState('');
+  const [confirmation, setConfirmation] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  return (
+    <section id="password" className="card scroll-mt-16 space-y-3 p-5">
+      <h2 className="font-semibold">Sign-in password</h2>
+      <p className="text-sm text-muted">Set or change a password so you can sign in without waiting for an email link.</p>
+      <form
+        className="grid gap-3 sm:grid-cols-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const problem = passwordUpdateError(password, confirmation);
+          if (problem) {
+            setError(problem);
+            setMessage(null);
+            return;
+          }
+          setBusy(true);
+          setError(null);
+          setMessage(null);
+          void updatePassword(password).then((result) => {
+            setBusy(false);
+            if (result) {
+              setError(result);
+              return;
+            }
+            setPassword('');
+            setConfirmation('');
+            clearPasswordRecovery();
+            setMessage('Password saved. You can use it on the sign-in page.');
+          });
+        }}
+      >
+        <input type="email" name="username" autoComplete="username" value={email} readOnly className="sr-only" tabIndex={-1} aria-hidden="true" />
+        <label className="sm:col-span-1">
+          <span className="label">New password</span>
+          <input
+            id="new-password"
+            className="field"
+            type="password"
+            name="new-password"
+            autoComplete="new-password"
+            minLength={10}
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            required
+          />
+        </label>
+        <label className="sm:col-span-1">
+          <span className="label">Confirm password</span>
+          <input
+            className="field"
+            type="password"
+            name="new-password-confirm"
+            autoComplete="new-password"
+            minLength={10}
+            value={confirmation}
+            onChange={(event) => setConfirmation(event.target.value)}
+            required
+          />
+        </label>
+        <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+          <button type="submit" className="btn-primary" disabled={busy}>
+            Save
+          </button>
+          {error ? <p className="text-sm text-loss">{error}</p> : null}
+          {message ? <p className="text-sm text-muted">{message}</p> : null}
+        </div>
+      </form>
+    </section>
   );
 }
 
