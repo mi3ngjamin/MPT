@@ -1,16 +1,10 @@
 import type { EmailOtpType } from '@supabase/supabase-js';
+import { isRecoveryAuthType, postAuthHash } from './authLanding';
 import { supabase } from './supabase';
 
+export { isRecoveryAuthType, postAuthHash, PASSWORD_RECOVERY_HASH } from './authLanding';
+
 export const PASSWORD_RECOVERY_FLAG = 'mpt-password-recovery';
-export const PASSWORD_RECOVERY_HASH = '#/settings?focus=password';
-
-export function isRecoveryAuthType(type: string | null): boolean {
-  return type === 'recovery';
-}
-
-export function postAuthHash(recovery: boolean, hasAuthError: boolean): string {
-  return recovery && !hasAuthError ? PASSWORD_RECOVERY_HASH : '#/';
-}
 
 export function markPasswordRecovery(): void {
   sessionStorage.setItem(PASSWORD_RECOVERY_FLAG, '1');
