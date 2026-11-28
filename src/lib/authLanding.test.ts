@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isRecoveryAuthType, postAuthHash } from './authUrl';
+import { isRecoveryAuthType, postAuthHash } from './authLanding';
 
 describe('recovery landing', () => {
   it('recognizes the recovery auth type', () => {
